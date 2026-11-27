@@ -112,6 +112,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
 .tanks-enter {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   height: 26px;
   border-radius: 999px;
   border: 1px solid var(--btn-border);
@@ -434,6 +435,12 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   font-weight: 400;
   line-height: 1;
   display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.tanks-brand > div {
+  display: flex;
+  flex-direction: column;
   align-items: center;
 }
 .tanks-sub { color: var(--muted); font-size: 8px; margin-top: 6px; line-height: 1.6; }
