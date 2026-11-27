@@ -1,0 +1,611 @@
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+
+/* All styling for the Animator app. The .gleam files only attach class names. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100%; height: 100%; overflow: hidden; }
+
+/* Dark is the original scheme. Light is eggshell with muted orange. */
+.app {
+  --bg: #1a1a2e;
+  --fg: #d4c5a0;
+  --bar: #14142c;
+  --border: #3a3a5e;
+  --panel: #0f0f1e;
+  --panel-2: #1a1a3e;
+  --input: #0d0d1a;
+  --muted: #8a8aaa;
+  --title: #e8d8b0;
+  --btn: #2a2a4a;
+  --btn-border: #4a4a8a;
+  --btn-hover: #3a3a5e;
+  --canvas: #0a0a14;
+  --error: #cfe3ff;
+  --error-bg: rgba(10, 10, 20, 0.92);
+  --sig: #89ddff;
+  --group: #8a8aca;
+  --desc: #6a7a8a;
+  --ref-summary: #b8a888;
+  --accent: #e8d8b0;
+  --playback: rgba(15, 15, 30, 0.92);
+  --active: #16162c;
+}
+
+.app.light {
+  --bg: #f6f1e6;
+  --fg: #5c4033;
+  --bar: #efe6d6;
+  --border: #e0d0b8;
+  --panel: #fbf7f0;
+  --panel-2: #f3eadc;
+  --input: #fffaf3;
+  --muted: #a67c52;
+  --title: #8a4b24;
+  --btn: #f3e6d4;
+  --btn-border: #d7b48a;
+  --btn-hover: #ead7bc;
+  --canvas: #f7f3ea;
+  --error: #8a4b24;
+  --error-bg: rgba(247, 243, 234, 0.94);
+  --sig: #b85c2a;
+  --group: #c47a4a;
+  --desc: #8a7060;
+  --ref-summary: #a86b45;
+  --accent: #c47a4a;
+  --playback: rgba(251, 247, 240, 0.94);
+  --active: #f3e6d4;
+}
+
+/* ── Layout: a short top bar, then two columns ──────────────────────────── */
+
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+}
+
+/* Everyday colour changes (hover) stay quick. While .easing is set, the same
+   properties travel between the light and dark schemes. */
+.app,
+.app * {
+  transition-property: background-color, color, border-color, outline-color, accent-color;
+  transition-duration: 0.08s;
+  transition-timing-function: ease;
+}
+.app.easing,
+.app.easing * {
+  transition-duration: 0.45s;
+}
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  flex-shrink: 0;
+  padding: 6px 12px;
+  background: var(--bar);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-actions {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.topbar-actions .theme-switch,
+.tanks-top-actions .theme-switch { margin-left: 0; }
+.tanks-enter {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn);
+  color: var(--title);
+  cursor: pointer;
+  font: 12px system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tanks-enter:hover { background: var(--btn-hover); }
+.drawing-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.drawing-label {
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.drawing-select {
+  width: min(260px, 46vw);
+  background: var(--input);
+  color: var(--title);
+  border: 1px solid var(--btn-border);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font: 13px ui-monospace, "SF Mono", Menlo, monospace;
+}
+/* Sun on the left (light), moon on the right (dark). The knob travels only in
+   the middle, so it never covers either icon. */
+.theme-switch {
+  margin-left: auto;
+  position: relative;
+  width: 104px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 28px 1fr 28px;
+  align-items: center;
+  padding: 0;
+  border: 1px solid var(--btn-border);
+  border-radius: 999px;
+  background: var(--btn);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
+.theme-switch:hover { background: var(--btn-hover); }
+.theme-sun,
+.theme-moon {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  pointer-events: none;
+  transition: color 0.45s ease;
+}
+/* End caps only. Auto-placement would drop the moon into the middle, under the knob. */
+.theme-sun { grid-column: 1; color: #c47a4a; }
+.theme-moon { grid-column: 3; color: #8a84b8; }
+.app.light .theme-moon { color: #5c5478; }
+.theme-thumb {
+  position: absolute;
+  top: 3px;
+  left: 28px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition-property: transform, background-color;
+  transition-duration: 0.45s;
+  transition-timing-function: ease;
+}
+.app.easing .theme-thumb {
+  transition-property: transform, background-color;
+  transition-duration: 0.45s;
+}
+.app:not(.light) .theme-thumb { transform: translateX(26px); }
+
+/* Left column: the code editor. */
+.code-col {
+  width: 42%;
+  min-width: 320px;
+  max-width: 720px;
+  flex-shrink: 0;
+  display: flex;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+}
+
+/* The code column stays in the DOM when collapsed, so CodeMirror keeps its
+   state; hiding it gives the right column the full width. */
+.app.code-hidden .code-col { display: none; }
+
+/* A small emoji button (the code pane's collapse toggle, and the playback
+   controls once they exist). */
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--btn);
+  color: var(--fg);
+  border: 1px solid var(--btn-border);
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  padding: 5px 8px;
+}
+.icon-btn:hover { background: var(--btn-hover); }
+
+/* ── Code panel (left column) ───────────────────────────────────────────── */
+
+.code-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--panel-2);
+  border-bottom: 1px solid var(--border);
+}
+.code-title {
+  color: var(--title);
+  font-family: 'Georgia', serif;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+/* Wrapper holding the editor. */
+.code-editor-wrap {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+}
+/* CodeMirror mount node: grows to fill the panel. */
+.code-editor {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: var(--input);
+}
+.code-editor .cm-editor { width: 100%; height: 100%; }
+/* CodeMirror paints its colours as inline styles; let those ease too. */
+.code-editor .cm-editor,
+.code-editor .cm-editor * {
+  transition:
+    background-color 0.45s ease,
+    color 0.45s ease,
+    border-color 0.45s ease,
+    outline-color 0.45s ease;
+}
+
+/* Collapsible reference of the built-ins available to draw functions. */
+.reference {
+  margin: 8px 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--input);
+  overflow: hidden;
+}
+.reference-summary {
+  padding: 6px 12px;
+  cursor: pointer;
+  color: var(--ref-summary);
+  font-family: monospace;
+  font-size: 12px;
+  user-select: none;
+}
+.reference-summary:hover { color: var(--title); }
+.reference-body {
+  padding: 4px 12px 10px;
+  border-top: 1px solid var(--border);
+}
+.reference-group { margin-top: 8px; }
+.reference-group-title {
+  color: var(--group);
+  font-family: monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 4px;
+}
+.reference-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 1px 0;
+}
+.reference-sig {
+  color: var(--sig);
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre;
+}
+.reference-desc { color: var(--desc); font-size: 11px; }
+
+/* ── Animation area (right column) ──────────────────────────────────────── */
+
+.canvas-area {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--canvas);
+  container-type: size;
+}
+
+/* Evaluation errors, overlaid on the canvas so a failure doesn't resize the drawing. */
+.output {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--error);
+  background: var(--error-bg);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+/* Leave room for the reveal button, which only overlays this pane while the
+   code column is hidden. */
+.app.code-hidden .output { padding-top: 48px; }
+
+/* Button that reveals the code column again when it is hidden. */
+.reveal-code {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 10;
+}
+
+/* A centred square that fits the (possibly non-square) animation area. Give your
+   <canvas> this class, so that drawings aren't stretched. */
+.canvas {
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+.tanks-page { display: none; }
+.app.tanks-on .topbar,
+.app.tanks-on .workspace { display: none; }
+.app.tanks-on .tanks-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(196, 122, 74, 0.16), transparent 55%),
+    var(--bg);
+}
+.tanks-page,
+.tanks-page button,
+.tanks-page select,
+.tanks-page span,
+.tanks-page p,
+.tanks-page h1,
+.tanks-page label {
+  font-family: "Press Start 2P", monospace;
+}
+.tanks-top,
+.tanks-maps,
+.tanks-bottom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 10px 16px;
+}
+.tanks-top, .tanks-bottom { justify-content: space-between; }
+.tanks-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tanks-maps {
+  flex-wrap: wrap;
+  justify-content: center;
+  padding-top: 0;
+  border-bottom: 1px solid var(--border);
+}
+.tanks-status {
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--title);
+  padding: 8px 16px 0;
+  min-height: 1.4em;
+}
+.tanks-brand { display: flex; align-items: center; gap: 12px; }
+.tanks-mark {
+  color: var(--accent);
+  font-size: 22px;
+}
+.tanks-title {
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--title);
+  font-weight: 400;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+}
+.tanks-sub { color: var(--muted); font-size: 8px; margin-top: 6px; line-height: 1.6; }
+.tanks-back,
+.tanks-mute,
+.tanks-page .tanks-level,
+.hard-toggle {
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.tanks-page .tanks-level {
+  font-size: 11px;
+  min-height: 46px;
+  padding: 0 18px;
+}
+.tanks-back,
+.tanks-mute {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn);
+  color: var(--title);
+  cursor: pointer;
+}
+.tanks-back:hover, .tanks-mute:hover { background: var(--btn-hover); }
+.tanks-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  container-type: size;
+}
+.tanks-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  pointer-events: none;
+  border-radius: 10px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+.app.tanks-on .tanks-canvas {
+  pointer-events: auto;
+  cursor: crosshair;
+}
+.tanks-level.on {
+  background: var(--accent);
+  color: var(--canvas);
+  border-color: var(--accent);
+}
+.hard-toggle {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn);
+  color: var(--title);
+  cursor: pointer;
+}
+.hard-toggle.on {
+  background: #ff1e1e;
+  border-color: #ff1e1e;
+  color: #1a0a0a;
+}
+.tanks-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mini-crown {
+  font-size: 1.45em;
+  line-height: 1;
+  display: inline-block;
+  transform: translateY(-0.18em);
+}
+.tanks-bottom { background: var(--bg); }
+.tanks-secret {
+  color: var(--bg);
+  font-size: 8px;
+  line-height: 1.6;
+  max-width: 280px;
+  text-align: center;
+}
+.app.tanks-on.tanks-custom .workspace {
+  display: flex;
+  position: absolute;
+  top: 132px;
+  right: 16px;
+  bottom: 64px;
+  width: min(420px, 36vw);
+  z-index: 8;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.28);
+}
+.app.tanks-on.tanks-custom .canvas-area { display: none; }
+.app.tanks-on.tanks-custom .code-col,
+.app.tanks-on.tanks-custom.code-hidden .code-col {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  border-right: 0;
+}
+.app.tanks-on.tanks-custom .tanks-stage {
+  margin-right: min(452px, 38vw);
+}
+.tanks-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.tanks-map-pick, .tanks-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--fg);
+  font-size: 12px;
+}
+.tanks-count .range { width: 90px; }
+.tanks-bottom { border-top: 1px solid var(--border); }
+.tanks-help { color: var(--muted); font-size: 8px; line-height: 1.6; }
+
+/* Playback: reset, pause, skip-to-end, the shape slider, and signed speed. */
+.playback {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  width: min(440px, calc(100% - 24px));
+  padding: 8px 12px;
+  background: var(--playback);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.speed-caption {
+  width: 3.4em;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  user-select: none;
+}
+.range {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.speed-readout {
+  width: 3.2em;
+  color: var(--accent);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 12px;
+  text-align: right;
+}
+
