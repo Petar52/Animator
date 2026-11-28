@@ -567,6 +567,7 @@ html, body { width: 100%; height: 100%; overflow: hidden; }
   font-size: 12px;
 }
 .tanks-count .range { width: 90px; }
+.tanks-shape .range { width: 140px; }
 .tanks-bottom { border-top: 1px solid var(--border); }
 .tanks-help { color: var(--muted); font-size: 8px; line-height: 1.6; }
 
